@@ -23,7 +23,7 @@ export default function Header({
   onLoginGoogle, 
   onLogout
 }) {
-  const [time, setTime] = useState('');
+  const [dateTime, setDateTime] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = async () => {
@@ -34,10 +34,20 @@ export default function Header({
   useEffect(() => {
     const update = () => {
       const now = new Date();
-      setTime(now.toLocaleTimeString('it-IT', { hour12: false }));
+      const dateStr = now.toLocaleDateString('it-IT', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+      const timeStr = now.toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      setDateTime(`${dateStr} ${timeStr}`);
     };
     update();
-    const timer = setInterval(update, 1000);
+    const timer = setInterval(update, 15000);
     return () => clearInterval(timer);
   }, []);
 
@@ -64,7 +74,7 @@ export default function Header({
               </span>
             </div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <span className="text-slate-500">{time} CET</span>
+              <span className="text-slate-500">{dateTime}</span>
               <span>•</span>
               <span className="text-[#00ff9d]">● ONLINE</span>
             </div>
