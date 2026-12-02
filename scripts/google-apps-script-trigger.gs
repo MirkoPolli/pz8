@@ -3,7 +3,7 @@
  *
  * Avvia ogni mattina intorno alle 09:00 (ora italiana Europe/Rome)
  * il workflow GitHub Actions "daily-check.yml", che controlla le scadenze
- * su Firebase e invia le email tramite Resend senza i ritardi dello scheduler GitHub.
+ * su Firebase e invia le email tramite Gmail SMTP senza i ritardi dello scheduler GitHub.
  *
  * ISTRUZIONI RAPIDE:
  * 1. Vai su https://script.google.com e crea un "Nuovo progetto".

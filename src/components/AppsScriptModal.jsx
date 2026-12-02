@@ -9,7 +9,7 @@ export default function AppsScriptModal({ isOpen, onClose }) {
   const scriptCode = `/**
  * PZ8 MANAGER - TRIGGER GIORNALIERO EMAIL SCADENZE (Google Apps Script)
  * Avvia ogni mattina intorno alle 09:00 (Europe/Rome) il workflow GitHub Actions
- * "daily-check.yml" (Firebase + Resend), evitando i ritardi dello scheduler GitHub.
+ * "daily-check.yml" (Firebase + Gmail SMTP), evitando i ritardi dello scheduler GitHub.
  */
 
 var GITHUB_OWNER = 'MirkoPolli';
@@ -108,7 +108,7 @@ function avviaWorkflow_(forceResend) {
           <div className="flex items-center gap-2">
             <FileCode className="w-5 h-5 text-[#00f0ff]" />
             <h2 className="font-mono font-bold text-white text-base">
-              Trigger Email 09:00 (Google Apps Script → Resend)
+              Trigger Email 09:00 (Google Apps Script → Gmail SMTP)
             </h2>
           </div>
           <button 

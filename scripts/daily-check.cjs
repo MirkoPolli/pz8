@@ -1,19 +1,28 @@
 /**
  * scripts/daily-check.cjs
  * Avviato tramite workflow_dispatch (es. da Google Apps Script ogni giorno alle ~09:00 Europe/Rome).
- * Notifica gli utenti via email per i rispettivi account in scadenza (oggi o il giorno prima, in base alle impostazioni)
+ * Notifica gli utenti via email (Gmail SMTP) per i rispettivi account in scadenza
  * e invia un alert all'admin se i crediti disponibili non bastano per i rinnovi imminenti.
  */
 
 const admin = require('firebase-admin');
-const { Resend } = require('resend');
+const nodemailer = require('nodemailer');
 
-const resendApiKey = process.env.RESEND_API_KEY;
-if (!resendApiKey) {
-  console.error("Manca la variabile RESEND_API_KEY");
+const gmailUser = (process.env.GMAIL_USER || 'polliotto.mirko@gmail.com').trim();
+const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+
+if (!gmailAppPassword) {
+  console.error("Manca la variabile GMAIL_APP_PASSWORD (crea una Password per le app su Google e aggiungila ai Secrets di GitHub).");
   process.exit(1);
 }
-const resend = new Resend(resendApiKey);
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: gmailUser,
+    pass: gmailAppPassword
+  }
+});
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!serviceAccountRaw) {
@@ -87,6 +96,15 @@ async function run() {
 
   console.log('=== Controllo Scadenze Giornaliero ===');
   console.log('Data Oggi (Europe/Rome):', todayStr, '| Domani:', tomorrowStr, '| Tra 2gg:', twoDaysStr, '| FORCE_RESEND:', forceResend);
+  console.log('Mittente Gmail SMTP:', gmailUser);
+
+  try {
+    await transporter.verify();
+    console.log('✓ Connessione Gmail SMTP verificata con successo.');
+  } catch (smtpErr) {
+    console.error('✗ Errore autenticazione/connessione Gmail SMTP:', smtpErr.message);
+    process.exit(1);
+  }
 
   // Recupera tutti gli utenti tramite Firebase Auth (include sempre tutti gli utenti registrati)
   const userMap = new Map();
@@ -226,20 +244,16 @@ async function run() {
 
         console.log(`Inviando notifica scadenza (${timing}) a ${recipientEmail} per "${client.user}"...`);
         try {
-          const res = await resend.emails.send({
-            from: 'PZ8 Manager <onboarding@resend.dev>',
+          const info = await transporter.sendMail({
+            from: `"PZ8 Manager" <${gmailUser}>`,
             to: recipientEmail,
             subject: subject,
             text: emailBody
           });
-          if (res?.error) {
-            console.error(`✗ Errore Resend per ${client.user}:`, res.error);
-          } else {
-            sentCount++;
-            console.log(`✓ Email inviata con successo. ID:`, res?.data?.id || res?.id || 'ok');
-          }
+          sentCount++;
+          console.log(`✓ Email inviata con successo via Gmail SMTP. ID:`, info?.messageId || 'ok');
         } catch (mailErr) {
-          console.error(`✗ Errore invio email per ${client.user}:`, mailErr);
+          console.error(`✗ Errore invio email per ${client.user}:`, mailErr.message || mailErr);
         }
       }
     } else {
@@ -261,20 +275,16 @@ async function run() {
                           `Ricordati di ricaricare il tuo pacchetto crediti al più presto per evitare interruzioni del servizio!`;
 
         try {
-          const res = await resend.emails.send({
-            from: 'PZ8 Manager <onboarding@resend.dev>',
+          const info = await transporter.sendMail({
+            from: `"PZ8 Manager" <${gmailUser}>`,
             to: recipientEmail,
             subject: '⚠️ Alert PZ8: Crediti Insufficienti per Rinnovi',
             text: alertBody
           });
-          if (res?.error) {
-            console.error(`✗ Errore Resend per alert crediti:`, res.error);
-          } else {
-            sentCount++;
-            console.log(`✓ Alert crediti inviato con successo a ${recipientEmail}. ID:`, res?.data?.id || res?.id || 'ok');
-          }
+          sentCount++;
+          console.log(`✓ Alert crediti inviato con successo a ${recipientEmail} via Gmail SMTP. ID:`, info?.messageId || 'ok');
         } catch (alertErr) {
-          console.error(`✗ Errore invio alert crediti:`, alertErr);
+          console.error(`✗ Errore invio alert crediti:`, alertErr.message || alertErr);
         }
       }
     }
