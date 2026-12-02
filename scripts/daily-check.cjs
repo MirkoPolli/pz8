@@ -5,7 +5,9 @@
  * e invia un alert all'admin se i crediti disponibili non bastano per i rinnovi imminenti.
  */
 
-const admin = require('firebase-admin');
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
 const nodemailer = require('nodemailer');
 
 const gmailUser = (process.env.GMAIL_USER || 'polliotto.mirko@gmail.com').trim();
@@ -31,11 +33,12 @@ if (!serviceAccountRaw) {
 }
 
 const serviceAccount = JSON.parse(serviceAccountRaw);
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+initializeApp({
+  credential: cert(serviceAccount)
 });
 
-const db = admin.firestore();
+const db = getFirestore();
+const auth = getAuth();
 
 const ADMIN_EMAILS = ['polliotto.mirko@gmail.com'];
 const forceResend = String(process.env.FORCE_RESEND || 'false').toLowerCase() === 'true';
@@ -109,7 +112,7 @@ async function run() {
   // Recupera tutti gli utenti tramite Firebase Auth (include sempre tutti gli utenti registrati)
   const userMap = new Map();
   try {
-    const listUsersResult = await admin.auth().listUsers(1000);
+    const listUsersResult = await auth.listUsers(1000);
     console.log(`Trovati ${listUsersResult.users.length} utenti su Firebase Auth.`);
     listUsersResult.users.forEach(u => {
       if (u.email) {
