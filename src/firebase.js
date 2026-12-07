@@ -18,7 +18,8 @@ import {
   onSnapshot, 
   query, 
   orderBy,
-  serverTimestamp 
+  serverTimestamp,
+  runTransaction
 } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -50,5 +51,6 @@ export {
   onSnapshot,
   query,
   orderBy,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 };

@@ -20,11 +20,13 @@ import {
   onAuthStateChanged,
   collection,
   doc,
+  getDoc,
   setDoc,
   updateDoc,
   deleteDoc,
   addDoc,
-  onSnapshot
+  onSnapshot,
+  runTransaction
 } from './firebase';
 
 import { INITIAL_CREDIT_STATE } from './data/sampleClients';
@@ -390,7 +392,7 @@ export default function App() {
         }
 
         if (deductCredits > 0) {
-          handleDeductCredits(deductCredits, `Nuovo utente "${clientFields.user}" (${deductCredits}M)`);
+          await handleDeductCredits(deductCredits, `Nuovo utente "${clientFields.user}" (${deductCredits}M)`);
         }
         notify(`Nuovo utente "${clientFields.user}" creato${deductCredits > 0 ? ` (-${deductCredits} crediti)` : ''}.`, 'success');
       }
@@ -466,7 +468,7 @@ export default function App() {
     }
 
     if (isAdmin) {
-      handleDeductCredits(months, `Rinnovo +${months}M per "${client.user}"`);
+      await handleDeductCredits(months, `Rinnovo +${months}M per "${client.user}"`);
     }
     notify(
       `Rinnovato "${client.user}" per +${months} Mesi fino al ${formatDateItalian(newExpiration)}${isAdmin ? ` (-${months} crediti)` : ''}${markAsUnpaid ? ` • Da saldare: €${newAmountDue}` : ''}`,
@@ -484,15 +486,14 @@ export default function App() {
 
     const { months, prevExpirationDate } = client.lastRenewal;
 
-    const revertedClient = {
-      ...client,
-      expirationDate: prevExpirationDate,
-      totalCreditsUsed: Math.max(0, (client.totalCreditsUsed || 0) - months),
-      lastRenewal: null
-    };
-
     if (user) {
-      await setDoc(doc(db, 'users', user.uid, 'clients', client.id), {
+      const clientRef = doc(db, 'users', user.uid, 'clients', client.id);
+      const clientSnap = await getDoc(clientRef);
+      if (clientSnap.exists() && !clientSnap.data().lastRenewal) {
+        notify("Questo rinnovo è già stato annullato.", 'info');
+        return;
+      }
+      await setDoc(clientRef, {
         expirationDate: prevExpirationDate,
         totalCreditsUsed: Math.max(0, (client.totalCreditsUsed || 0) - months),
         lastRenewal: null
@@ -501,7 +502,7 @@ export default function App() {
 
     // Refund credits (solo admin)
     if (isAdmin) {
-      handleAddCredits(months, 0, `Rimborso annullamento rinnovo per "${client.user}" (+${months}M)`);
+      await handleRefundCredits(months, `Rimborso annullamento rinnovo per "${client.user}" (+${months}M)`);
       notify(`Rinnovo annullato! Data ripristinata e rimborsati +${months} crediti.`, 'info');
     } else {
       notify(`Rinnovo annullato! Data ripristinata.`, 'info');
@@ -577,51 +578,97 @@ export default function App() {
     }
   };
 
-  // Credits Management
-  const handleAddCredits = async (amount, cost, description) => {
-    const newTx = {
-      id: 'tx_' + Date.now(),
-      type: 'purchase',
-      amount,
+  // Credits Management (Atomico con Firestore runTransaction per evitare sovrascritture da più tab/dispositivi)
+  const updateCreditsAtomic = async ({
+    delta = 0,
+    absoluteBalance = null,
+    type = 'usage',
+    cost = 0,
+    description = ''
+  }) => {
+    const buildTx = (effectiveDelta, prevBalance, nextBalance) => ({
+      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type,
+      amount: Math.abs(effectiveDelta),
+      delta: effectiveDelta,
       cost,
-      description,
+      description: description || `Aggiornamento saldo (${prevBalance} -> ${nextBalance} CR)`,
       timestamp: new Date().toISOString()
-    };
-
-    const newCreditData = {
-      ...creditData,
-      creditsBalance: (creditData.creditsBalance || 0) + amount,
-      history: [...(creditData.history || []), newTx]
-    };
+    });
 
     if (user) {
-      await setDoc(doc(db, 'users', user.uid, 'profile', 'data'), newCreditData, { merge: true });
+      const profileRef = doc(db, 'users', user.uid, 'profile', 'data');
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(profileRef);
+        const currentData = snap.exists()
+          ? snap.data()
+          : { ...INITIAL_CREDIT_STATE, email: user.email, displayName: user.displayName || 'User' };
+
+        const prevBalance = Number(currentData.creditsBalance) || 0;
+        const prevHistory = Array.isArray(currentData.history) ? currentData.history : [];
+
+        let nextBalance;
+        let effectiveDelta;
+        if (absoluteBalance !== null) {
+          nextBalance = Math.max(0, Number(absoluteBalance) || 0);
+          effectiveDelta = nextBalance - prevBalance;
+          if (effectiveDelta === 0) return;
+        } else {
+          effectiveDelta = delta;
+          nextBalance = Math.max(0, prevBalance + effectiveDelta);
+        }
+
+        const newTx = buildTx(effectiveDelta, prevBalance, nextBalance);
+        tx.set(
+          profileRef,
+          {
+            creditsBalance: nextBalance,
+            history: [...prevHistory, newTx]
+          },
+          { merge: true }
+        );
+      });
     } else {
-      setCreditData(newCreditData);
+      setCreditData((prev) => {
+        const prevBalance = Number(prev.creditsBalance) || 0;
+        const prevHistory = Array.isArray(prev.history) ? prev.history : [];
+        const nextBalance = absoluteBalance !== null
+          ? Math.max(0, Number(absoluteBalance) || 0)
+          : Math.max(0, prevBalance + delta);
+        const effectiveDelta = nextBalance - prevBalance;
+        if (absoluteBalance !== null && effectiveDelta === 0) return prev;
+        return {
+          ...prev,
+          creditsBalance: nextBalance,
+          history: [...prevHistory, buildTx(effectiveDelta, prevBalance, nextBalance)]
+        };
+      });
     }
   };
 
+  const handleAddCredits = async (amount, cost, description) => {
+    await updateCreditsAtomic({ delta: amount, type: 'purchase', cost, description });
+  };
+
   const handleDeductCredits = async (amount, description) => {
-    const newTx = {
-      id: 'tx_' + Date.now(),
-      type: 'usage',
-      amount,
+    await updateCreditsAtomic({ delta: -amount, type: 'usage', cost: 0, description });
+  };
+
+  const handleRefundCredits = async (amount, description) => {
+    await updateCreditsAtomic({ delta: amount, type: 'refund', cost: 0, description });
+  };
+
+  const handleSetCreditsBalance = async (targetBalance, note = '') => {
+    const cleanTarget = Math.max(0, Number(targetBalance) || 0);
+    await updateCreditsAtomic({
+      absoluteBalance: cleanTarget,
+      type: 'adjustment',
       cost: 0,
-      description,
-      timestamp: new Date().toISOString()
-    };
-
-    const newCreditData = {
-      ...creditData,
-      creditsBalance: Math.max(0, (creditData.creditsBalance || 0) - amount),
-      history: [...(creditData.history || []), newTx]
-    };
-
-    if (user) {
-      await setDoc(doc(db, 'users', user.uid, 'profile', 'data'), newCreditData, { merge: true });
-    } else {
-      setCreditData(newCreditData);
-    }
+      description: note
+        ? `Allineamento saldo a ${cleanTarget} CR (${note})`
+        : `Allineamento manuale saldo a ${cleanTarget} CR`
+    });
+    notify(`Saldo crediti allineato a ${cleanTarget} CR.`, 'success');
   };
 
   const activeClientsCount = clients.filter(c => c.isActive).length;
@@ -801,6 +848,8 @@ export default function App() {
         onClose={() => setIsCreditModalOpen(false)}
         creditData={creditData}
         onAddCredits={(amount, cost, desc) => handleAddCredits(amount, cost, desc)}
+        onSetCreditsBalance={handleSetCreditsBalance}
+        tokenCost={tokenCost}
         activeClientsCount={activeClientsCount}
         monthlyRevenue={monthlyRevenue}
       />

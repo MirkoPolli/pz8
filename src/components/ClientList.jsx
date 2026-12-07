@@ -393,27 +393,27 @@ export default function ClientList({
       {filterTab !== 'unpaid' && (
         <>
       {/* --- DESKTOP TABLE VIEW --- */}
-      <div className="hidden md:block rounded-xl border border-[#1b253b] bg-[#0d121f] overflow-hidden">
+      <div className="hidden md:block rounded-xl border border-[#1b253b] bg-[#0d121f] overflow-x-auto">
         <table className="w-full text-left text-xs font-mono">
           <thead className="bg-[#090d16] border-b border-[#1b253b] text-slate-400 uppercase tracking-wider">
             <tr>
-              <th className="py-2.5 px-4 whitespace-nowrap">Stato</th>
-              <th className="py-2.5 px-4 whitespace-nowrap">Username Account</th>
+              <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Stato</th>
+              <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Username Account</th>
               {visibleColumns.contactName !== false && (
-                <th className="py-2.5 px-4 whitespace-nowrap">Contatto & Chat</th>
+                <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Contatto &amp; Chat</th>
               )}
-              <th className="py-2.5 px-4 whitespace-nowrap">Scadenza</th>
+              <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Scadenza</th>
               {visibleColumns.monthlyCost !== false && (
-                <th className="py-2.5 px-4 whitespace-nowrap">Costo</th>
+                <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Costo</th>
               )}
               {visibleColumns.payment !== false && (
-                <th className="py-2.5 px-4 whitespace-nowrap">Pagamento</th>
+                <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Pagamento</th>
               )}
               {visibleColumns.totalCreditsUsed && (
-                <th className="py-2.5 px-4 whitespace-nowrap">Tot. Crediti</th>
+                <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Tot. Crediti</th>
               )}
-              <th className="py-2.5 px-4 text-center whitespace-nowrap">Rinnova</th>
-              <th className="py-2.5 px-4 text-right whitespace-nowrap">Azioni</th>
+              <th className="py-2.5 px-2.5 xl:px-3 text-center whitespace-nowrap">Rinnova</th>
+              <th className="py-2.5 px-2.5 xl:px-3 text-right whitespace-nowrap sticky right-0 bg-[#090d16] border-l border-[#172033]/80 z-10">Azioni</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#172033]">
@@ -435,12 +435,12 @@ export default function ClientList({
                 return (
                   <tr 
                     key={client.id}
-                    className={`hover:bg-[#121929]/70 transition-colors ${
+                    className={`group hover:bg-[#121929]/70 transition-colors ${
                       !client.isActive ? 'opacity-50' : ''
                     } ${isUnpaid ? 'bg-[#ff3366]/[0.03]' : ''}`}
                   >
                     {/* Active Toggle */}
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">
                       <button
                         onClick={() => onToggleActive(client.id)}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -454,10 +454,12 @@ export default function ClientList({
                     </td>
 
                     {/* Username */}
-                    <td className="py-2.5 px-4 font-bold text-white whitespace-nowrap">
-                      <span>{client.user}</span>
+                    <td className="py-2.5 px-2.5 xl:px-3 font-bold text-white whitespace-nowrap">
+                      <span className="truncate max-w-[140px] inline-block align-middle" title={client.user}>
+                        {client.user}
+                      </span>
                       {visibleColumns.notes !== false && client.notes && (
-                        <span className="text-[10px] text-slate-400 font-normal font-sans ml-2 truncate max-w-[120px] inline-block align-middle">
+                        <span className="text-[10px] text-slate-400 font-normal font-sans ml-1.5 truncate max-w-[90px] inline-block align-middle" title={client.notes}>
                           ({client.notes})
                         </span>
                       )}
@@ -465,9 +467,11 @@ export default function ClientList({
 
                     {/* Contact & WhatsApp & Telegram */}
                     {visibleColumns.contactName !== false && (
-                      <td className="py-2.5 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 flex-nowrap">
-                          <span className="text-slate-200">{client.contactName || '-'}</span>
+                          <span className="text-slate-200 truncate max-w-[140px] inline-block align-middle" title={client.contactName || '-'}>
+                            {client.contactName || '-'}
+                          </span>
                           
                           {/* WhatsApp icon */}
                           {waUrl && (
@@ -509,7 +513,7 @@ export default function ClientList({
                     )}
 
                     {/* Expiration Date & Badge */}
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5 flex-nowrap">
                         <span className={`font-bold ${
                           expired 
@@ -543,22 +547,22 @@ export default function ClientList({
 
                     {/* Cost */}
                     {visibleColumns.monthlyCost !== false && (
-                      <td className="py-2.5 px-4 text-[#00f0ff] font-bold whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 xl:px-3 text-[#00f0ff] font-bold whitespace-nowrap">
                         {client.monthlyCost || 10}€
                       </td>
                     )}
 
                     {/* Sezione Pagamento */}
                     {visibleColumns.payment !== false && (
-                      <td className="py-2.5 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">
                         {isUnpaid ? (
-                          <div className="flex items-center gap-1.5 flex-nowrap">
+                          <div className="flex items-center gap-1 flex-nowrap">
                             <button
                               onClick={() => onOpenPaymentModal(client)}
-                              className="px-2 py-0.5 rounded bg-[#ff3366]/20 hover:bg-[#ff3366]/30 border border-[#ff3366]/50 text-[#ff3366] font-bold text-[10px] flex items-center gap-1"
+                              className="px-1.5 py-0.5 rounded bg-[#ff3366]/20 hover:bg-[#ff3366]/30 border border-[#ff3366]/50 text-[#ff3366] font-bold text-[10px] flex items-center gap-1"
                               title={client.paymentNote ? `Nota: ${client.paymentNote}` : 'Clicca per gestire debito'}
                             >
-                              <span>DA SALDARE: €{client.amountDue}</span>
+                              <span>Da saldare €{client.amountDue}</span>
                             </button>
                             <button
                               onClick={() => onQuickPay(client)}
@@ -582,13 +586,13 @@ export default function ClientList({
 
                     {/* Total Credits Used */}
                     {visibleColumns.totalCreditsUsed && (
-                      <td className="py-2.5 px-4 text-slate-300 font-bold whitespace-nowrap">
+                      <td className="py-2.5 px-2.5 xl:px-3 text-slate-300 font-bold whitespace-nowrap">
                         {client.totalCreditsUsed || 0} CR
                       </td>
                     )}
 
                     {/* Renewal Buttons */}
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5 flex-nowrap">
                         <button
                           onClick={() => onRequestRenew(client, 1)}
@@ -615,7 +619,7 @@ export default function ClientList({
                     </td>
 
                     {/* Actions: Edit & Delete */}
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3 text-right whitespace-nowrap sticky right-0 bg-[#0d121f] group-hover:bg-[#121929] border-l border-[#172033]/80 z-10">
                       <div className="flex items-center justify-end gap-1 flex-nowrap">
                         <button
                           onClick={() => onEdit(client)}
