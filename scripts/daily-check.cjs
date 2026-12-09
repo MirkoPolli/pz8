@@ -243,7 +243,7 @@ async function run() {
         const emailBody = activeTiming.bodyLead(client.user) +
                           `Nome contatto: "${client.contactName || 'N/D'}"\n` +
                           `Data scadenza: "${formatDateItalian(client.expirationDate)}"\n` +
-                          `Costo mensile: "${client.monthlyCost || 10}€"`;
+                          `Costo mensile: "${client.monthlyCost ?? 10}€"`;
 
         console.log(`Inviando notifica scadenza (${timing}) a ${recipientEmail} per "${client.user}"...`);
         try {

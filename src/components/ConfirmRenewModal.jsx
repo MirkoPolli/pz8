@@ -13,7 +13,10 @@ export default function ConfirmRenewModal({
 }) {
   if (!isOpen || !client) return null;
 
-  const cost = (Number(client.monthlyCost) || 10) * months;
+  const unitMonthlyCost = (client.monthlyCost !== undefined && client.monthlyCost !== null && client.monthlyCost !== '')
+    ? Number(client.monthlyCost)
+    : 10;
+  const cost = unitMonthlyCost * months;
   const [isPaid, setIsPaid] = useState(true);
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export default function ConfirmRenewModal({
 
   const handleConfirmClick = () => {
     onConfirm({
-      markAsUnpaid: !isPaid,
+      markAsUnpaid: !isPaid && cost > 0,
       amountToAdd: isPaid ? 0 : cost
     });
   };

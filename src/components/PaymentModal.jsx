@@ -16,7 +16,7 @@ export default function PaymentModal({
   useEffect(() => {
     if (client) {
       setPaymentStatus(client.paymentStatus || 'paid');
-      setAmountDue(client.amountDue !== undefined ? client.amountDue : (client.monthlyCost || 10));
+      setAmountDue(client.amountDue !== undefined ? client.amountDue : (client.monthlyCost ?? 10));
       setPaymentNote(client.paymentNote || '');
     }
   }, [client, isOpen]);
@@ -77,7 +77,7 @@ export default function PaymentModal({
             )}
             <div className="flex justify-between items-center text-slate-400">
               <span>Costo mensile:</span>
-              <span className="text-[#00f0ff] font-bold">{client.monthlyCost || 10}€</span>
+              <span className="text-[#00f0ff] font-bold">{client.monthlyCost ?? 10}€</span>
             </div>
           </div>
 

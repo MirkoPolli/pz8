@@ -86,11 +86,17 @@ export default function UserModal({
     setIsContactListOpen(false);
   }, [clientToEdit, isOpen]);
 
+  const getParsedMonthlyCost = () => (
+    monthlyCost === '' || monthlyCost === null || monthlyCost === undefined
+      ? 10
+      : (Number(monthlyCost) || 0)
+  );
+
   const handleDurationChange = (months) => {
     setInitialMonths(months);
     setExpirationDate(addMonthsToDate(getTodayDateString(), months));
     if (paymentStatus === 'unpaid') {
-      setAmountDue(months * (Number(monthlyCost) || 10));
+      setAmountDue(months * getParsedMonthlyCost());
     }
   };
 
@@ -118,7 +124,8 @@ export default function UserModal({
   const handleTogglePaymentStatus = (status) => {
     setPaymentStatus(status);
     if (status === 'unpaid') {
-      const defaultDue = !isEditing ? (initialMonths * (Number(monthlyCost) || 10)) : (Number(monthlyCost) || 10);
+      const unitCost = getParsedMonthlyCost();
+      const defaultDue = !isEditing ? (initialMonths * unitCost) : unitCost;
       setAmountDue(defaultDue);
     } else {
       setAmountDue(0);
@@ -451,12 +458,15 @@ export default function UserModal({
               <div className="relative">
                 <input
                   type="number"
+                  min="0"
+                  step="any"
                   value={monthlyCost}
                   onChange={(e) => {
                     const c = e.target.value;
                     setMonthlyCost(c);
                     if (paymentStatus === 'unpaid') {
-                      setAmountDue(!isEditing ? (initialMonths * (Number(c) || 10)) : (Number(c) || 10));
+                      const parsed = c === '' ? 0 : (Number(c) || 0);
+                      setAmountDue(!isEditing ? (initialMonths * parsed) : parsed);
                     }
                   }}
                   placeholder="10"

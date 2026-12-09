@@ -123,7 +123,7 @@ async function run() {
       for (const client of expiringToday) {
         const emailBody = \`Scaduto oggi IPTV di "\${client.user}"\\n\` +
                           \`Nome contatto: "\${client.contactName || 'N/D'}"\\n\` +
-                          \`Costo mensile: "\${client.monthlyCost || 10}€"\`;
+                          \`Costo mensile: "\${client.monthlyCost ?? 10}€"\`;
 
         console.log(\`Invio email a \${recipientEmail} per scadenza \${client.user}\`);
         await resend.emails.send({

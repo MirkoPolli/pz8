@@ -548,7 +548,7 @@ export default function ClientList({
                     {/* Cost */}
                     {visibleColumns.monthlyCost !== false && (
                       <td className="py-2.5 px-2.5 xl:px-3 text-[#00f0ff] font-bold whitespace-nowrap">
-                        {client.monthlyCost || 10}€
+                        {client.monthlyCost ?? 10}€
                       </td>
                     )}
 
@@ -757,7 +757,7 @@ export default function ClientList({
                   {visibleColumns.monthlyCost !== false && (
                     <div className="text-right">
                       <span className="text-slate-500 text-[10px] block uppercase">Costo</span>
-                      <span className="text-[#00f0ff] font-bold">{client.monthlyCost || 10}€ / m</span>
+                      <span className="text-[#00f0ff] font-bold">{client.monthlyCost ?? 10}€ / m</span>
                     </div>
                   )}
 

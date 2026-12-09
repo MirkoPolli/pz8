@@ -47,7 +47,7 @@ export default function ConfirmDeleteModal({
               <div>Referente: <span className="text-white">{client.contactName}</span></div>
             )}
             <div>Scadenza: <span className="text-slate-200">{formatDateItalian(client.expirationDate)}</span></div>
-            <div>Costo: <span className="text-[#00f0ff] font-bold">{client.monthlyCost || 10}€</span></div>
+            <div>Costo: <span className="text-[#00f0ff] font-bold">{client.monthlyCost ?? 10}€</span></div>
           </div>
         </div>
 
